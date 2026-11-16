@@ -1,6 +1,4 @@
-# PRD: Trio TCG Inventory Tracker v2
-
-Nov 13, 2026 · @Justin Bridges
+Trio TCG Inventory Tracker v2
 
 In v2, every quantity change is entered once, in a transaction log. The product list calculates its quantities from that log. The dashboard reports value at both cost and listing price, and its totals tie out across every series.
 
