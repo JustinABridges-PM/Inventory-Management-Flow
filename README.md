@@ -33,22 +33,23 @@ The current workbook (Inventory\_Tracker\_3.xlsx) tracks about $224K of inventor
 
 ### Goals
 
-1. One way in. Every quantity change for sealed product and slabs is entered once, as a log row.
-2. Every column that holds a category uses a dropdown from one shared list.
-3. For every SKU and slab, know what we paid for it and what it's worth over time, so potential profit is visible.
-4. Every dashboard total ties out to its source sheets, across every series and inventory type.
-5. Reporting focuses on the core games (Pokémon, Yu-Gi-Oh!, One Piece, Riftbound, and Naruto once it releases) and tracks how much phase-out stock is left to sell. Adding a new game stays a one-row change.
-6. The show list and the after-event entry routine keep working, with less manual filtering.
+1. Automate the routine work (pricing intake, show close-out, snapshots) so the sheet stays current with minimal typing.
+2. One way in. Every quantity change for sealed product and slabs is entered once, as a log row.
+3. Every column that holds a category uses a dropdown from one shared list.
+4. Record cost going forward from distributor invoices and deal entries; no backfill of older stock. Track what items are worth over time, so potential profit is visible where cost is known.
+5. Every dashboard total ties out to its source sheets, across every series and inventory type.
+6. Reporting focuses on the core games (Pokémon, Yu-Gi-Oh!, One Piece, Riftbound, and Naruto once it releases) and tracks how much phase-out stock is left to sell. Adding a new game stays a one-row change.
+7. The show list and the after-event entry routine keep working, with less manual filtering, including start/end counts, the money count, and an offline price lookup for helpers.
 
 ### Non-goals
 
-- Live API sync with Shopify, TCGplayer or Rare Candy. Listings stay manual for v2.
-- Moving off Excel in v2. The options for later are compared under Optimization routes.
+- Live API sync with Shopify or TCGplayer. Listings stay manual for v2.
+- A POS at shows. Revisit after v2. (The platform is Google Sheets with an Apps Script web app; see D-001 and D-038.)
 - Tracking raw singles card by card. Singles stay counted by section.
 
 ### Users
 
-Justin (JB) and Zach (ZB) enter transactions on a laptop after each event, covering both in-person and online sales. Justin holds all physical inventory. Both partners read the dashboard.
+Justin (JB) and Zach (ZB) enter transactions on a laptop after each event, covering both in-person and online sales. Justin holds all physical inventory. Both partners read the dashboard. Show helpers use a separate lookup-only file and have no access to the main sheet.
 
 ### Success metrics
 
@@ -56,9 +57,9 @@ Justin (JB) and Zach (ZB) enter transactions on a laptop after each event, cover
 | --- | --- |
 | Log rows whose transaction and channel come from a list | 100% |
 | SKUs where the product list quantity equals the quantity calculated from the log | 100% |
-| In-stock SKUs and slabs with a cost | 90% or more |
+| New purchases with a cost | 100% |
 | Gap between the by-series total and the grand total | $0 |
-| Monthly value snapshot captured | Every month |
+| Weekly price update captured, with a confidence level | Every week |
 
 ## How the workbook fits together
 
