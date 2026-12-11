@@ -6,7 +6,7 @@ In v2, every quantity change is entered once, in a transaction log. The product 
 
 Trio TCG is collectors who sell. We sell directly to collectors and players, not to middlemen.
 
-**Pokémon pays the bills** and **One Piece is second**. **Yu-Gi-Oh! is a passion line that sets us apart**: almost no one else at shows sells it, so nobody competes with us for that stock. **Riftbound is new and a favorite.** Magic and the other games aren't a focus.
+Our core games are Pokémon, One Piece, Yu-Gi-Oh! and Riftbound. Pokémon is the largest share of sales, followed by One Piece. Other games are not a focus.
 
 What we're known for at shows:
 
@@ -383,6 +383,7 @@ Every decision about this workbook is recorded here, with the question asked and
 | D-034 | Nov 14, 2026 | What goes online, and where? | Online channels today are Shopify and TCGplayer only. They carry slow movers we want to put on sale, and items that have already made our margin and that we want to move. | Shows are the main channel; online clears stock | Decided |
 | D-035 | Nov 14, 2026 | When does cost matter in a buying decision? | When buying from distributors, especially when offered deals. In person, buying is driven by opportunity and by whether the item fits the selection we want to be known for. | Distributor deals are judged on margin; show buys are judged on fit | Decided |
 | D-036 | Nov 14, 2026 | What do show helpers get access to? | A separate lookup-only file: the show list plus the search box. No access to the main sheet. | Helpers shouldn't be able to edit the main sheet or see costs; a small file also loads better offline | Decided |
+| D-037 | Nov 15, 2026 | Which copy of the PRD is the master? | This Claude Doc, while decisions are still being made. It is re-exported to the GitHub README (Inventory-Management-Flow) at each milestone. Once code starts, the README becomes the master. | The doc is easier for comments and for the partner to read; the README is versioned with the code | Decided |
 
 ## Open questions
 
