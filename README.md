@@ -49,7 +49,7 @@ The current workbook (Inventory\_Tracker\_3.xlsx) tracks about $224K of inventor
 
 ### Users
 
-Justin (JB) and Zach (ZB) enter transactions on a laptop after each event, covering both in-person and online sales. Justin holds all physical inventory. Both partners read the dashboard. Show helpers use a separate lookup-only file and have no access to the main sheet.
+Justin (JB) and Zach (ZB) enter transactions on a laptop after each event, covering both in-person and online sales. Inventory can be held in two separate inventories, JB and ZB. Both partners read the dashboard. Show helpers use a separate lookup-only file and have no access to the main sheet.
 
 ### Success metrics
 
@@ -94,9 +94,9 @@ The Refs sheet holds every allowed value in the workbook. Each list is a Google 
 | Grading Status | Grading submissions | Preparing, Sent, Received by grader, Graded, Shipped back, Returned | Where a submission stands | **New list** |
 | Confidence | Weekly price list, product list, graded | High, Medium, Low | How sure the weekly price is | **New list.** Low-confidence prices come with source links for a manual check (D-007) |
 | Counterparty | Both logs, pre-order sheet | Names from the people list | Who the buyer, seller or trade partner was | **New list.** Picked, not typed. Contact details stay on the pre-order sheet (D-030, D-031) |
-| Owner | Singles counts | JB, ZB | Whose singles inventory a count belongs to | Singles only: JB and ZB keep separate singles inventories (D-039) |
+| Owner | Singles counts, graded cards | JB, ZB | Whose inventory an item belongs to | **New list.** JB and ZB can hold separate inventories (D-014, D-039) |
 
-Owner applies to singles only. Justin holds all sealed product and slabs, so the logs have no Owner column (D-014, D-039).
+Owner is tracked on singles and slabs. Sealed product is held by JB today; Owner can be added to the sealed log if that changes (D-014).
 
 The Yes/No and TRUE/FALSE lists (D1:E2) only exist to support Update Confirmation. They can be removed when that column goes away.
 
@@ -180,7 +180,7 @@ Every slab is unique, so its cert number is its key. In v2, Graded Cards keeps e
 | — | Price Updated (new) | Input | Shows when a value may be out of date | Date the comp was last checked |
 | J | Links | Input | Card Ladder sales-history URL used for comps | Optional |
 | D | Price Charting Link | Display | Clickable shortcut to J | Hyperlink. Rename to Comps Link, since it points at Card Ladder. |
-| K | Location | Input | Which partner holds the slab | Removed, since Justin holds all slabs. Today 46 slabs are coded J and 2 are coded Z; confirm the 2 Z slabs before cutover. |
+| K | Location | Input | Which partner holds the slab | Becomes **Owner**, picked from the Refs Owner list (JB, ZB). Today 46 slabs are coded J and 2 are coded Z. |
 | — | Status (new) | Calc | Whether it's sellable | From the last log row for the cert: inbound (Purchase, Trade-In, Returned from Grading, Reholder In, Opening Balance) → In Stock; Reholder Out → At Grader; otherwise Sold or Traded |
 | — | Cost Basis (new) | Calc | What Trio paid | Unit Price on the inbound log row for the cert |
 | — | Acquired Date (new) | Calc | Age of the holding | Date on the inbound log row |
@@ -221,12 +221,12 @@ This tracks orders sent to a grader, from packing until the slabs come back. Mos
 
 ## Singles
 
-Current Singles and Historical Singles become one long table, Singles Counts. It has one row per count date and section. The current view is just the latest count date, and history builds up on its own as new counts are added. Today there are paired JB and ZB columns. The ZB columns (G–I) hold $0, because Justin holds all singles, so they're dropped.
+Current Singles and Historical Singles become one long table, Singles Counts. It has one row per count date and section. The current view is just the latest count date, and history builds up on its own as new counts are added. Today there are paired JB and ZB columns. In v2 they become an Owner column (JB, ZB), so each singles inventory keeps its own continuous count (D-039).
 
 | Col (today) | Column | Type | Purpose | v2 logic |
 | --- | --- | --- | --- | --- |
 | B1 (header) | Count Date | Input | When this section was counted | Required on every row; replaces the single Last Updated cell |
-| JB / ZB column pair | Owner | Input | Who holds the cards | Removed. All singles are held by Justin; can return as a column if that changes. |
+| JB / ZB column pair | Owner | Input | Whose singles inventory the count belongs to | Dropdown from Refs Owner (JB, ZB) |
 | A | Era | Input | Vintage or Modern | Dropdown |
 | B | Series | Input | Game | Dropdown from Refs Series. Naruto is added to Refs as Upcoming. |
 | C | Section | Input | Binder or box group (WOTC Promo, Base Set, Alt / SP / ON…) | Kept on a Section list per series so names stay consistent between counts |
@@ -365,7 +365,7 @@ Every decision about this workbook is recorded here, with the question asked and
 | D-011 | Earlier draft | How is inventory valued? | Track what we paid (Avg Cost, Cost Basis) and what it's worth over time (Market Price and Price History). Listing Price stays the asking price. | Carried over from the earlier Decisions table | Decided |
 | D-012 | Earlier draft | When and how are transactions entered? | After each event, on a laptop, for in-person and online sales alike | Carried over from the earlier Decisions table | Decided |
 | D-013 | Earlier draft | Where does the Show List come from? | Built from the Show column; it becomes a self-updating sheet in v2 | Carried over from the earlier Decisions table | Decided |
-| D-014 | Earlier draft | Who holds stock, and is Iced split by owner? | Justin holds all sealed product and slabs. ICE JB and ICE ZB merge into one Iced bucket, and Owner columns are dropped from the logs. Exception: singles are two separate inventories (JB and ZB), see D-039. | Carried over from the earlier Decisions table | Decided |
+| D-014 | Dec 11, 2026 | Who holds stock, and is Iced split by owner? | There can be two separate inventories, JB and ZB. Today JB holds most of it; ZB holds singles and some slabs. Owner is tracked on singles and slabs. ICE JB and ICE ZB merge into one Iced bucket. | The README focuses on inventory, so only who holds what is recorded here | Decided (updated from the earlier draft) |
 | D-015 | Earlier draft | Which games are the focus? | Core: Pokémon, Yu-Gi-Oh!, One Piece, Riftbound. Upcoming: Naruto (2027). Everything else is phase-out. A new game is still a one-row add. | Carried over from the earlier Decisions table | Decided |
 | D-016 | Earlier draft | How are grading and reholders tracked? | Reholders logged as Reholder Out / In. Submissions tracked in Grading Submissions. | Carried over from the earlier Decisions table | Decided |
 | D-017 | Earlier draft | Does v2 stay in Excel? | v2 stays in Excel; routes beyond it are listed under Optimization routes | Carried over from the earlier Decisions table | Superseded by D-001 |
