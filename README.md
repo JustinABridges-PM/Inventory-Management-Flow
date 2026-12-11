@@ -63,7 +63,7 @@ Justin (JB) and Zach (ZB) enter transactions on a laptop after each event, cover
 
 ## How the workbook fits together
 
-v2 has four sheets where people type: product intake, two transaction logs, and singles counts. Everything else is calculated from them.
+People enter data through the app's forms or a few input sheets: product intake, the two transaction logs, singles counts, the weekly price list, and show close-out. Everything else is calculated from them.
 
 _Diagram: v2 workbook data flow · 4 input sheets, 2 calculated masters, 1 dashboard (see the Claude Doc version)._
 
@@ -72,12 +72,12 @@ Design rules for every sheet:
 - **One home per fact.** Each value is typed in exactly one place. Anything that appears elsewhere is looked up.
 - **Inputs and calculations look different.** Input column headers are blue. Calculated columns are grey and locked against typing.
 - **Lists live in Refs.** Formulas never contain series names, prefixes or hard-coded dollar amounts.
-- **Table references only.** Formulas refer to table columns (Table2\[QTY (Total)\]), never whole columns (L:L) or fixed ranges.
+- **Table references only.** Formulas refer to Google Sheets named tables and their columns, never whole columns (L:L) or fixed ranges.
 - **Logs are append-only.** Rows are never deleted. A mistake is fixed with a Correction row.
 
 ## Refs: shared lists
 
-The Refs sheet holds every allowed value in the workbook. Each list is an Excel table, and each dropdown points at one of these tables. That way, adding a new series or channel takes one new row, not a formula edit.
+The Refs sheet holds every allowed value in the workbook. Each list is a Google Sheets named table, and each dropdown points at one of these tables. That way, adding a new series or channel takes one new row, not a formula edit.
 
 | List | Used by | Values | Purpose | v2 change |
 | --- | --- | --- | --- | --- |
@@ -85,14 +85,18 @@ The Refs sheet holds every allowed value in the workbook. Each list is an Excel 
 | Status | Product list | In-Stock, Not Assigned, Iced Only, Sold Out | Shows at a glance whether a SKU can be sold | Adds Not Assigned (all stock is waiting on placement) and Iced Only |
 | Grader | Graded, grading submissions | PSA, CGC, BGS, PCG | Grading company for a slab | No change |
 | Transaction Type | Both logs | Sale, Purchase, Trade-In, Trade-Out, Opened, Found, Transfer, Correction, Opening Balance, Sent for Grading, Returned from Grading, Reholder Out, Reholder In | What happened to the stock | **New list.** Replaces the 18 free-text spellings. Each type has a **Direction** column (+1, −1, or ± for Correction) so the log can apply the sign itself. |
-| Channel | Both logs | Shopify, TCGplayer, Rare Candy, GradedGuard, MVP, YouWannaSmash, Walmart, Show, In-Person, Private Sale, Pre-Order, Distribution | Where the transaction happened | **New list.** Show names and people move out into their own columns (see Sealed Transactions) |
+| Channel | Both logs (sales) | Show, Shopify, TCGplayer, In-Person, Private Sale, Pre-Order | Where it sold | **New list.** Online is Shopify and TCGplayer only (D-034). Show names and people move out into their own columns (see Sealed Transactions) |
+| Source | Both logs (purchases and trade-ins) | Distributor, Store (MVP, YouWannaSmash, GradedGuard), Friend, In-Person (includes Facebook and other online deals) | Where it came from | **New list.** Stores you buy from move here out of Channel (D-025, D-030) |
 | Event | Both logs | CCS, CAC, ATL CAC, ComCS | Which show a transaction happened at | **New list**, so sales can be reported by show |
-| Location | Sealed log, product list | Show, Shopify, RC (Rare Candy), TCGP, NA (Not Assigned), Iced | The bucket a unit sits in | **New list.** NA holds units waiting on a placement decision. Iced holds units deliberately kept back. ICE JB and ICE ZB merge into one Iced bucket, since all inventory is held by Justin. |
+| Location | Sealed log, product list | Show, Shopify, TCGP, NA (Not Assigned), Iced | The bucket a unit sits in | **New list.** NA holds units waiting on a placement decision. Iced holds units deliberately kept back. ICE JB and ICE ZB merge into one Iced bucket, since all inventory is held by Justin. |
 | Product Type | Product list | Booster Box, Booster Box - Draft, ETB, Binder… | Type of sealed product | **New list.** Taken from the values in the Product column today |
 | Era | Product list | Vintage, Modern, plus Pokémon eras (e.g. Scarlet & Violet) | Groups products by era | **New list.** Taken from the values in the Era column today |
 | Grading Status | Grading submissions | Preparing, Sent, Received by grader, Graded, Shipped back, Returned | Where a submission stands | **New list** |
+| Confidence | Weekly price list, product list, graded | High, Medium, Low | How sure the weekly price is | **New list.** Low-confidence prices come with source links for a manual check (D-007) |
+| Counterparty | Both logs, pre-order sheet | Names from the people list | Who the buyer, seller or trade partner was | **New list.** Picked, not typed. Contact details stay on the pre-order sheet (D-030, D-031) |
+| Owner | Singles counts | JB, ZB | Whose singles inventory a count belongs to | Singles only: JB and ZB keep separate singles inventories (D-039) |
 
-There is no Owner list: Justin holds all inventory. If a partner starts holding stock again, Owner can come back as one column on the logs.
+Owner applies to singles only. Justin holds all sealed product and slabs, so the logs have no Owner column (D-014, D-039).
 
 The Yes/No and TRUE/FALSE lists (D1:E2) only exist to support Update Confirmation. They can be removed when that column goes away.
 
@@ -361,7 +365,7 @@ Every decision about this workbook is recorded here, with the question asked and
 | D-011 | Earlier draft | How is inventory valued? | Track what we paid (Avg Cost, Cost Basis) and what it's worth over time (Market Price and Price History). Listing Price stays the asking price. | Carried over from the earlier Decisions table | Decided |
 | D-012 | Earlier draft | When and how are transactions entered? | After each event, on a laptop, for in-person and online sales alike | Carried over from the earlier Decisions table | Decided |
 | D-013 | Earlier draft | Where does the Show List come from? | Built from the Show column; it becomes a self-updating sheet in v2 | Carried over from the earlier Decisions table | Decided |
-| D-014 | Earlier draft | Who holds stock, and is Iced split by owner? | Justin holds all inventory. ICE JB and ICE ZB merge into one Iced bucket, and Owner columns are dropped. | Carried over from the earlier Decisions table | Decided |
+| D-014 | Earlier draft | Who holds stock, and is Iced split by owner? | Justin holds all sealed product and slabs. ICE JB and ICE ZB merge into one Iced bucket, and Owner columns are dropped from the logs. Exception: singles are two separate inventories (JB and ZB), see D-039. | Carried over from the earlier Decisions table | Decided |
 | D-015 | Earlier draft | Which games are the focus? | Core: Pokémon, Yu-Gi-Oh!, One Piece, Riftbound. Upcoming: Naruto (2027). Everything else is phase-out. A new game is still a one-row add. | Carried over from the earlier Decisions table | Decided |
 | D-016 | Earlier draft | How are grading and reholders tracked? | Reholders logged as Reholder Out / In. Submissions tracked in Grading Submissions. | Carried over from the earlier Decisions table | Decided |
 | D-017 | Earlier draft | Does v2 stay in Excel? | v2 stays in Excel; routes beyond it are listed under Optimization routes | Carried over from the earlier Decisions table | Superseded by D-001 |
@@ -386,6 +390,9 @@ Every decision about this workbook is recorded here, with the question asked and
 | D-036 | Nov 14, 2026 | What do show helpers get access to? | A separate lookup-only file: the show list plus the search box. No access to the main sheet. | Helpers shouldn't be able to edit the main sheet or see costs; a small file also loads better offline | Decided |
 | D-037 | Dec 11, 2026 | Which copy of the PRD is the master? | The GitHub README (Inventory-Management-Flow) is the master. Changes are pushed to it whenever Justin asks. The Claude Doc may fall behind and isn't kept in sync. | The README is where the project lives and is versioned with the code; keeping two copies in sync isn't worth the effort | Decided |
 | D-038 | Dec 11, 2026 | What should the app be built on? | A Google Apps Script web app on top of the Google Sheet. The sheet stays the database; the code lives in this repo and is pushed to Apps Script. Opened in a browser on any computer with a Google sign-in. Shows still use the offline lookup file and paper counts; close-out happens in the app afterward. | Free with any Google account, enough capacity for two users, and the data stays a normal sheet if the app breaks. Hosted options (e.g. Vercel + Supabase) block commercial use or pause on their free tiers and would likely cost $20-45/month. | Decided |
+| D-039 | Dec 11, 2026 | How are singles managed? | Differently from regular inventory: an overall health tracker, not item tracking. Keep today's section grouping, with a continuous count for each of the two singles inventories (JB and ZB). The singles update works like the inventory update and shows which sections to buy for to keep in stock. No per-card or show tags. | Singles are about keeping each section stocked (about 10 cards for non-modern, D-029), not tracking each card | Decided |
+| D-040 | Dec 11, 2026 | Should each game get a Role (Earner, Differentiator, etc.) in Refs? | No. Series keeps Core / Upcoming / Phase-out only. | We know what each game is for; a Role column adds nothing to how we work | Decided |
+| D-041 | Dec 11, 2026 | Is Distribution a sales channel? | No. Dropped from the Channel list. | We sell to end customers, not middlemen | Decided |
 
 ## Open questions
 
