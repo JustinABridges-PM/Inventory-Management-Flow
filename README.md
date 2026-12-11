@@ -348,7 +348,7 @@ Signs it's time to leave Excel: the logs get slow to recalculate, after-event en
 
 ## Decision Log
 
-Every decision about this workbook is recorded here, with the question asked and the reasoning, so either partner can read later why it works the way it does.
+Every decision about this workbook is recorded here, with the question asked and the reasoning, so either partner can read later why it works the way it does. Show money count decisions (D-018, D-022, D-026) are in the Appendix.
 
 | ID | Date | Question | Answer | Why | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -369,15 +369,12 @@ Every decision about this workbook is recorded here, with the question asked and
 | D-015 | Earlier draft | Which games are the focus? | Core: Pokémon, Yu-Gi-Oh!, One Piece, Riftbound. Upcoming: Naruto (2027). Everything else is phase-out. A new game is still a one-row add. | Carried over from the earlier Decisions table | Decided |
 | D-016 | Earlier draft | How are grading and reholders tracked? | Reholders logged as Reholder Out / In. Submissions tracked in Grading Submissions. | Carried over from the earlier Decisions table | Decided |
 | D-017 | Earlier draft | Does v2 stay in Excel? | v2 stays in Excel; routes beyond it are listed under Optimization routes | Carried over from the earlier Decisions table | Superseded by D-001 |
-| D-018 | Nov 13, 2026 | How is show revenue measured? | By counting the money: cash by bill plus PayPal, Zelle, Venmo and CashApp, minus starting change and Spent | With no POS, the money count is the only real revenue figure | Decided |
 | D-019 | Nov 13, 2026 | Does the inventory sheet need each item's sale price or cost? | No. Cost is tracked in a separate tax file. What sold well is measured by inventory movement (units in and out), not by sale price. | Without a POS, per-item sale prices would be guesses; assumptions must stay realistic | Decided; cost handling in D-025 |
 | D-020 | Nov 13, 2026 | How is a show's sales goal set? | Total value brought to the show, by series; the goal is to sell at least 30% of it | Gives a realistic target before the show | Decided |
 | D-021 | Nov 13, 2026 | How is the show list run today? | Wiped and rebuilt each show. Money: recount the change. Sealed: pulled from the master where sealed value > 0, with start and end counts. PSA: every slab Justin holds; FALSE after the show = gone, then updated in the master. Singles: counted only at the end; the start is assumed equal to the last count. New items (bought or traded in) are entered in the master after the show. | Current process, recorded as the baseline for v2 | Decided; open to automating |
-| D-022 | Nov 13, 2026 | What does Spent on the Money tab cover? | Only buying inventory at the show, not costs such as booth fees | Keeps revenue net of buys; costs live in the tax file | Decided |
 | D-023 | Nov 13, 2026 | How do helpers look up prices at a show? | A search box in the Sheets show list: enter a slab's cert number or a sealed item's UPC and see the item, price and quantity. It must work offline. The printed list stays as a backup. A POS would still make show tracking much easier. | The printed list works but is slow and goes stale | Decided Nov 14, 2026; test offline before first show |
 | D-024 | Nov 13, 2026 | Should shows move to Shopify POS? | Not now. Focus on the sheet. Shopify stays an option if it can fit the flow with clear instructions. Anything used at a show must work with poor or no wifi. | Sheets fits the other workflows today; the hard part of Shopify is the flow and instructions; show wifi is usually poor | Decided for v2; revisit later |
 | D-025 | Nov 13, 2026 | Should the sheet track average cost? | Yes, going forward only. Distributor buys carry unit cost from the invoice; in-person buys carry the price or trade % from the deal template. Facebook and other online deals are logged as In-Person. No backfill for stock already held; it shows no cost and drops out of margin views as it sells. | Cost lives in the tax file today (D-019); a cost nobody maintains is worse than none. Replaces D-011's cost part. | Decided |
-| D-026 | Nov 13, 2026 | How are purchases at shows captured today? | Best effort: photos of what was bought or traded, sent to the partner with notes on the deal. Mostly cash. | Fast at the table and works without wifi; the detail gets lost before it reaches the sheet | Current process; open to improving |
 | D-027 | Nov 13, 2026 | Would a fixed message template for show deals work? | Yes, if there is a template. It must handle trades done at a % of value, and the same entry should be enough to fill the update logs. | One entry, two uses: no retyping between the chat and the logs | Decided; template to draft |
 | D-028 | Nov 13, 2026 | Are singles sales tracked? | No. Singles are counted by section, not by card, so a sale can't be tied to a card. Paid card-barcode apps are not used. | Singles deals are ambiguous, and logging them against sections or the final count may not make sense when cards sold at the show | Decided; method in D-029 |
 | D-029 | Nov 13, 2026 | How are singles read after a show? | By net change per section, like the money count. Count up = bought more than sold; count down = sold more and didn't replenish. Average value up = better cards on hand; down = cheaper cards. Target for non-modern sections: about 10 cards each, so there's always stock. | Shows who the audience is and what's left. Cheaper cards either move fast or miss the target buyer. | Decided |
@@ -399,5 +396,14 @@ Every decision about this workbook is recorded here, with the question asked and
 - [ ] Which source sets Market Price: TCGplayer market for sealed, Card Ladder comps for slabs, or something else?
 - [ ] Should Accessories count as core (supplies we keep selling) or phase-out?
 - [ ] For phase-out games, is there a target date or a price-cut rule for clearing stock?
-- [ ] Which 2 slabs are coded Z in Graded Cards, and are they with Justin now?
 - [ ] Are there other sheets or lists built from this workbook besides the Show List?
+
+## Appendix: Show money count
+
+How show revenue is counted. This sits outside inventory management, so it's kept here for reference. Decision IDs match the Decision Log.
+
+| ID | Date | Question | Answer | Why | Status |
+| --- | --- | --- | --- | --- | --- |
+| D-018 | Nov 13, 2026 | How is show revenue measured? | By counting the money: cash by bill plus PayPal, Zelle, Venmo and CashApp, minus starting change and Spent | With no POS, the money count is the only real revenue figure | Decided |
+| D-022 | Nov 13, 2026 | What does Spent on the Money tab cover? | Only buying inventory at the show, not costs such as booth fees | Keeps revenue net of buys; costs live in the tax file | Decided |
+| D-026 | Nov 13, 2026 | How are purchases at shows captured today? | Best effort: photos of what was bought or traded, sent to the partner with notes on the deal. Mostly cash. | Fast at the table and works without wifi; the detail gets lost before it reaches the sheet | Current process; open to improving |
