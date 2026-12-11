@@ -383,7 +383,7 @@ Every decision about this workbook is recorded here, with the question asked and
 | D-034 | Nov 14, 2026 | What goes online, and where? | Online channels today are Shopify and TCGplayer only. They carry slow movers we want to put on sale, and items that have already made our margin and that we want to move. | Shows are the main channel; online clears stock | Decided |
 | D-035 | Nov 14, 2026 | When does cost matter in a buying decision? | When buying from distributors, especially when offered deals. In person, buying is driven by opportunity and by whether the item fits the selection we want to be known for. | Distributor deals are judged on margin; show buys are judged on fit | Decided |
 | D-036 | Nov 14, 2026 | What do show helpers get access to? | A separate lookup-only file: the show list plus the search box. No access to the main sheet. | Helpers shouldn't be able to edit the main sheet or see costs; a small file also loads better offline | Decided |
-| D-037 | Nov 15, 2026 | Which copy of the PRD is the master? | This Claude Doc, while decisions are still being made. It is re-exported to the GitHub README (Inventory-Management-Flow) at each milestone. Once code starts, the README becomes the master. | The doc is easier for comments and for the partner to read; the README is versioned with the code | Decided |
+| D-037 | Dec 11, 2026 | Which copy of the PRD is the master? | The GitHub README (Inventory-Management-Flow) is the master. Changes are pushed to it whenever Justin asks. The Claude Doc may fall behind and isn't kept in sync. | The README is where the project lives and is versioned with the code; keeping two copies in sync isn't worth the effort | Decided |
 
 ## Open questions
 
