@@ -46,6 +46,7 @@ The current workbook (Inventory\_Tracker\_3.xlsx) tracks about $224K of inventor
 - Live API sync with Shopify or TCGplayer. Listings stay manual for v2.
 - A POS at shows. Revisit after v2. (The platform is Google Sheets with an Apps Script web app; see D-001 and D-038.)
 - Tracking raw singles card by card. Singles stay counted by section.
+- A native phone app. The phone view is a web page (D-043).
 
 ### Users
 
@@ -74,6 +75,43 @@ Design rules for every sheet:
 - **Lists live in Refs.** Formulas never contain series names, prefixes or hard-coded dollar amounts.
 - **Table references only.** Formulas refer to Google Sheets named tables and their columns, never whole columns (L:L) or fixed ranges.
 - **Logs are append-only.** Rows are never deleted. A mistake is fixed with a Correction row.
+
+## App design (v1)
+
+v1 is an HTML web app served by Google Apps Script, with the Google Sheet as its database (D-001, D-038). Wireframe: [Trio TCG inventory app wireframe](https://claude.ai/artifact/6qQ8gXCDg6WhR9KsXi1isB)
+
+**Access**
+
+| Who | How they get in | What they can do |
+| --- | --- | --- |
+| JB, ZB | Google sign-in, approved accounts only | Everything |
+| Show helpers | Shareable show list link (D-045) | Search, view, download; listing price and quantity only, never cost; no edits |
+
+**Layout** (D-042)
+
+```
+Home: analytics graphs + advanced search
+Sidebar
+├─ Inventory Updates   → Singles · Graded · Sealed
+├─ Inventory View      → Singles · Graded · Sealed
+├─ Show Info           → View show list (quick button) · Show transaction logs · Label generation (later)
+├─ Additional Analytics
+└─ Document Quick Links (placeholder, D-047)
+```
+
+**Screens**
+
+| Screen | Purpose | Phone layout (D-043) | Wireframe |
+| --- | --- | --- | --- |
+| Home | Value tiles, value over time, units sold by month and channel, needs-attention list, recent activity, search | Usable | Drawn |
+| Inventory View: Sealed / Graded / Singles | Condensed tables with filters, export | Usable | Sealed drawn |
+| Inventory Updates: Sealed / Graded / Singles | One line per update, missing fields highlighted, + adds a line (D-046) | Desktop-first | Sealed drawn |
+| Show list | Search by name, cert or last 5 of a UPC; Sealed and Slabs tabs; Download for offline use (D-044) | Designed for phone | Drawn |
+| Show transaction logs, Additional analytics | To be designed | Desktop-first | Not yet |
+
+**Look:** neutral greys with Trio accents (Royal Blue #2B3EC0, Bright Green #3AC000, Lavender #8A8FD4) and the Trio logo; light/dark toggle; condensed tables; no product photos.
+
+**Saving rules** (D-048): saves take turns, so two people saving at once don't overwrite each other. The current quantity is re-read before every save. Stock can't go below zero without a warning.
 
 ## Refs: shared lists
 
@@ -252,6 +290,8 @@ In v2 this becomes a short New Product intake area. Fill in Series, Product and 
 
 ## Show List (downstream)
 
+In v2 the show list opens from the "View show list" button in the app and is shared with helpers as a view-only link they open on their phones, with a Download option for use without signal (D-044, D-045). The printout stays as a backup.
+
 The Show List is built from the library's Show column. Today it's made by filtering that column and copying the rows out. In v2 it's a sheet that updates itself, showing every SKU with Show > 0, so it can't fall out of step with the library.
 
 | Column | Source | Purpose |
@@ -321,6 +361,8 @@ These are the problems found in Inventory\_Tracker\_3.xlsx, listed by impact. It
 
 ## Rollout
 
+_To be rewritten as the build plan for the Apps Script app (D-038). The text below is from the earlier Excel plan._
+
 v2 is built in a copy of the master file. The current file stays live until the two agree for two weeks.
 
 1. **Fix what changes totals.** Known issues 1–4 go in the current file now.
@@ -332,6 +374,8 @@ v2 is built in a copy of the master file. The current file stays live until the 
 7. **Turn on the dashboard and the monthly snapshot.** Retire Update Confirmation, Update Type, Historical Singles and the Charts sheet.
 
 ## Optimization routes
+
+_Superseded by D-038: the platform is Google Sheets with an Apps Script web app. Kept for history._
 
 v2 stays in Excel. These are the next routes, roughly in order. The first four work inside Excel and Microsoft 365; the last two replace the workbook.
 
@@ -396,6 +440,7 @@ Every decision about this workbook is recorded here, with the question asked and
 | D-045 | Dec 29, 2026 | How do helpers open the show list? | A shareable link, texted before a show. The page is view-only: search, view and download. It shows listing price and quantity only, never cost, and cannot change anything. It runs as its own small app that can only read the show list, separate from the main app. | Easiest for helpers; keeping it separate means the link can never reach the main inventory or any save action | Decided |
 | D-046 | Dec 30, 2026 | How are inventory updates entered? | Each update type (Singles, Graded, Sealed) opens its own page from the sidebar. The page shows one line per update with the fields still to fill highlighted; a plus button adds a line. Lines that are complete are saved to the log; incomplete lines stay on the page. | Fast entry of several updates at once, and it's obvious what's missing | Decided |
 | D-047 | Dec 30, 2026 | What goes in Document Quick Links? | A placeholder for now; the documents are decided later. | Not needed for v1 | Decided for now |
+| D-048 | Dec 30, 2026 | How does the app keep two people's saves from clashing? | Saves take turns (one at a time), the current quantity is re-read before every save, and stock can't go below zero without a warning. | Two people can enter updates at the same time without overwriting each other or creating negative stock | Decided |
 
 ## Open questions
 
