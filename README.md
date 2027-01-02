@@ -441,6 +441,7 @@ Every decision about this workbook is recorded here, with the question asked and
 | D-046 | Dec 30, 2026 | How are inventory updates entered? | Each update type (Singles, Graded, Sealed) opens its own page from the sidebar. The page shows one line per update with the fields still to fill highlighted; a plus button adds a line. Lines that are complete are saved to the log; incomplete lines stay on the page. | Fast entry of several updates at once, and it's obvious what's missing | Decided |
 | D-047 | Dec 30, 2026 | What goes in Document Quick Links? | A placeholder for now; the documents are decided later. | Not needed for v1 | Decided for now |
 | D-048 | Dec 30, 2026 | How does the app keep two people's saves from clashing? | Saves take turns (one at a time), the current quantity is re-read before every save, and stock can't go below zero without a warning. | Two people can enter updates at the same time without overwriting each other or creating negative stock | Decided |
+| D-049 | Jan 1, 2027 | Which Google account owns the Sheet and the app? | The Trio business Google account (triotcgames). | The system isn't tied to one person's personal account | Decided |
 
 ## Open questions
 
