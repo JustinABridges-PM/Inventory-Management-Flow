@@ -442,6 +442,8 @@ Every decision about this workbook is recorded here, with the question asked and
 | D-047 | Dec 30, 2026 | What goes in Document Quick Links? | A placeholder for now; the documents are decided later. | Not needed for v1 | Decided for now |
 | D-048 | Dec 30, 2026 | How does the app keep two people's saves from clashing? | Saves take turns (one at a time), the current quantity is re-read before every save, and stock can't go below zero without a warning. | Two people can enter updates at the same time without overwriting each other or creating negative stock | Decided |
 | D-049 | Jan 1, 2027 | Which Google account owns the Sheet and the app? | The Trio business Google account (triotcgames). | The system isn't tied to one person's personal account | Decided |
+| D-050 | Jan 1, 2027 | How are inactive sales channels handled? | Every channel is Active or Inactive. Inactive channels (Rare Candy, Walmart) stay in the list for history and show grey in dropdowns; they can only be picked for a transaction when inventory is still tied to them. | Keeps past sales reportable without cluttering new entries | Decided |
+| D-051 | Jan 1, 2027 | How does Price History start? | Load all real history: 10 inventory-total snapshots (Oct 2025 to Sep 2026), 8 singles snapshots per section, and the current price of every sealed SKU and slab. The first AI price pass also backfills past prices (monthly, 6 to 12 months) for the top sealed SKUs by value and all slabs, tagged Source: backfill. The last show list's prices are dated to the Collect-A-Con show (Sep 2026). | Gives price trends from day one without mixing estimates with recorded prices | Decided |
 
 ## Open questions
 
