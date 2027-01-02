@@ -111,6 +111,8 @@ Sidebar
 
 **Look:** neutral greys with Trio accents (Royal Blue #2B3EC0, Bright Green #3AC000, Lavender #8A8FD4) and the Trio logo; light/dark toggle; condensed tables; no product photos.
 
+**Code:** the app's code is in `apps-script/`. Setup and update steps are in [SETUP.md](SETUP.md). First build: Home, Inventory View: Sealed and Inventory Updates: Sealed, saving to the database Sheet.
+
 **Saving rules** (D-048): saves take turns, so two people saving at once don't overwrite each other. The current quantity is re-read before every save. Stock can't go below zero without a warning.
 
 ## Refs: shared lists

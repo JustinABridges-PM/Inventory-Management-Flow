@@ -1,0 +1,330 @@
+<script>
+/* Trio TCG Inventory: page logic. Talks to the server only through google.script.run. */
+(function () {
+  var state = { view: 'home', sealed: null, refs: null, lines: [], nextLine: 1, pendingConfirm: null, filters: { q: '', stock: 'in', series: '', loc: '' } };
+  var main = document.getElementById('main');
+
+  // ------------------------------------------------------------ helpers
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function money(n) { return '$' + Math.round(Number(n) || 0).toLocaleString('en-US'); }
+  function today() { var d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+  function toast(msg) {
+    var t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+    document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3200);
+  }
+  function call(fn, args, ok) {
+    var runner = google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) {
+      main.insertAdjacentHTML('afterbegin', '<div class="alert bad" role="alert">' + esc(e && e.message ? e.message : e) + '</div>');
+    });
+    runner[fn].apply(runner, args || []);
+  }
+  function loadSealed(done, force) {
+    if (state.sealed && !force) return done();
+    call('getSealed', [], function (r) { state.sealed = r.items; state.refs = r.refs; done(); });
+  }
+
+  // ------------------------------------------------------------ theme + navigation
+  function setDark(on) {
+    document.body.classList.toggle('dark', on);
+    document.getElementById('modeLabel').textContent = on ? 'Dark mode' : 'Light mode';
+    try { localStorage.setItem('trioDark', on ? '1' : '0'); } catch (e) {}
+  }
+  try { setDark(localStorage.getItem('trioDark') === '1'); } catch (e) {}
+  document.getElementById('modeBtn').addEventListener('click', function () { setDark(!document.body.classList.contains('dark')); });
+
+  document.querySelector('.nav').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-view],[data-later]');
+    if (!b) return;
+    if (b.dataset.later) { toast(b.dataset.later + ' comes in the next build.'); return; }
+    go(b.dataset.view);
+  });
+  function go(view) {
+    state.view = view;
+    document.querySelectorAll('.nav [data-view]').forEach(function (b) { b.classList.toggle('active', b.dataset.view === view); });
+    main.innerHTML = '<div class="loading">Loading…</div>';
+    if (view === 'home') return renderHome();
+    if (view === 'view-sealed') return loadSealed(renderSealedView, true);
+    if (view === 'update-sealed') return loadSealed(renderUpdateSealed, true);
+  }
+
+  // ------------------------------------------------------------ item lookup (typing, SKU, UPC, last 5 digits, scanner)
+  function findItems(text) {
+    var s = String(text || '').trim();
+    if (!s || !state.sealed) return [];
+    var sku = s.split(' · ')[0].trim().toUpperCase();
+    var exact = state.sealed.filter(function (it) { return it.sku === sku || it.legacy.toUpperCase() === sku || (it.upc && it.upc === s); });
+    if (exact.length) return exact;
+    var low = s.toLowerCase();
+    if (/^\d{4,}$/.test(s)) {
+      return state.sealed.filter(function (it) { return (it.upc && it.upc.slice(-s.length) === s) || it.sku.slice(-s.length) === s; });
+    }
+    var byName = state.sealed.filter(function (it) { return it.desc.toLowerCase() === low; });
+    if (byName.length) return byName;
+    return state.sealed.filter(function (it) { return it.desc.toLowerCase().indexOf(low) >= 0; });
+  }
+
+  // ------------------------------------------------------------ home
+  function renderHome() {
+    call('getHome', [], function (h) {
+      var v = h.value;
+      var kpi = function (label, num, sub, cls) { return '<div class="card kpi"><div class="label">' + label + '</div><div class="num">' + num + '</div><div class="sub ' + (cls || '') + '">' + sub + '</div></div>'; };
+      var maxM = Math.max.apply(null, h.months.map(function (m) { return m.units; }).concat([1]));
+      var monthBars = h.months.map(function (m, i) {
+        var hh = Math.max(2, Math.round(m.units / maxM * 130)), x = 10 + i * 42;
+        var label = new Date(m.month + '-15').toLocaleString('en-US', { month: 'short' });
+        return '<rect x="' + x + '" y="' + (160 - hh) + '" width="30" height="' + hh + '" rx="3" fill="var(--accent)"></rect>' +
+          '<text x="' + (x + 15) + '" y="' + (155 - hh) + '" text-anchor="middle">' + (m.units || '') + '</text>' +
+          (i % 2 === 0 ? '<text x="' + (x + 15) + '" y="178" text-anchor="middle">' + label + '</text>' : '');
+      }).join('');
+      var hist = h.history, lo = Math.min.apply(null, hist.map(function (p) { return p.value; })), hi = Math.max.apply(null, hist.map(function (p) { return p.value; }));
+      lo = Math.floor(lo / 25000) * 25000; hi = Math.ceil(hi / 25000) * 25000; if (hi === lo) hi = lo + 25000;
+      var pts = hist.map(function (p, i) { return [60 + i * (440 / Math.max(1, hist.length - 1)), 160 - (p.value - lo) / (hi - lo) * 140]; });
+      var path = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(0) + ' ' + p[1].toFixed(0); }).join(' ');
+      var area = 'M60 160 ' + pts.map(function (p) { return 'L' + p[0].toFixed(0) + ' ' + p[1].toFixed(0); }).join(' ') + ' L' + pts[pts.length - 1][0].toFixed(0) + ' 160 Z';
+      var maxC = Math.max.apply(null, h.channels.map(function (c) { return c.units; }).concat([1]));
+      var totalC = h.channels.reduce(function (s, c) { return s + c.units; }, 0) || 1;
+      var chBars = h.channels.slice(0, 8).map(function (c) {
+        return '<div class="bar"><span class="lbl">' + esc(c.channel) + '</span><span class="track"><span class="fill" style="width:' + (c.units / maxC * 100).toFixed(1) + '%"></span></span><span class="v">' + c.units + '</span></div>';
+      }).join('');
+      main.innerHTML =
+        '<div class="head"><h1>Home</h1><div class="small muted">Prices last updated ' + esc(h.lastPriceDate || 'not yet') + ' · ' + h.inStock + ' sealed SKUs in stock</div></div>' +
+        '<section class="card" aria-label="Search"><div class="row"><label class="search"><span class="sr">Search inventory</span>' +
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>' +
+        '<input id="homeQ" type="search" placeholder="Search name, SKU, UPC, or last 5 digits. Scanner ready." autocomplete="off"></label></div><div id="homeResults"></div></section>' +
+        '<section class="grid kpis">' +
+        kpi('Total inventory', money(v.total), 'market price, else listing price') +
+        kpi('Listed on a channel', money(v.listed), 'Show, Shopify, TCGP') +
+        kpi('Not assigned', money(v.na), 'waiting on placement', 'warn') +
+        kpi('Iced', money(v.iced), 'held back on purpose') +
+        kpi('Graded', money(v.graded), h.graded.count + ' slabs') +
+        kpi('Singles', money(v.singles), h.singles.cards + ' cards, ' + h.singles.sections + ' sections') +
+        '</section>' +
+        '<section class="grid charts">' +
+        '<figure class="card" style="margin:0"><figcaption><h2>Inventory value over time</h2></figcaption><svg viewBox="0 0 520 190" role="img" aria-label="Inventory value over time" style="width:100%;height:auto">' +
+        '<path d="M60 160 L500 160 M60 90 L500 90 M60 20 L500 20" stroke="var(--line)"></path>' +
+        '<text x="54" y="164" text-anchor="end">' + money(lo / 1000).replace('$', '$') + 'K</text><text x="54" y="24" text-anchor="end">' + money(hi / 1000) + 'K</text>' +
+        '<path d="' + area + '" fill="var(--accentSoft)"></path><path d="' + path + '" fill="none" stroke="var(--accent)" stroke-width="2.5"></path>' +
+        '<text x="60" y="182">' + esc(hist[0].date.slice(0, 7)) + '</text><text x="500" y="182" text-anchor="end">' + esc(hist[hist.length - 1].date.slice(0, 7)) + '</text></svg>' +
+        '<div class="small muted">Snapshot totals from the old file. Weekly totals are added after each price update.</div></figure>' +
+        '<figure class="card" style="margin:0"><figcaption><h2>Sealed units sold by month</h2></figcaption><svg viewBox="0 0 520 190" role="img" aria-label="Sealed units sold by month" style="width:100%;height:auto"><path d="M10 160 L510 160" stroke="var(--line)"></path>' + monthBars + '</svg></figure>' +
+        '<figure class="card" style="margin:0"><figcaption><h2>Units sold by channel</h2><div class="small muted" style="margin:-6px 0 10px">All logged sealed sales · top channel ' + (h.channels[0] ? Math.round(h.channels[0].units / totalC * 100) + '%' : '') + '</div></figcaption>' + chBars + '</figure>' +
+        '</section>' +
+        '<section class="grid charts" style="align-items:start"><div class="card"><h2>Needs attention</h2>' +
+        '<div class="attn w"><span>Singles sections under 10 cards (non-modern)</span><strong>' + h.singles.under10 + '</strong></div>' +
+        '<div class="attn w"><span>Slabs with no price</span><strong>' + h.graded.noPrice + ' of ' + h.graded.count + '</strong></div>' +
+        '<div class="attn"><span>Sealed waiting on placement (NA)</span><strong>' + money(v.na) + '</strong></div>' +
+        '<div class="attn"><span>Last price update</span><strong>' + esc(h.lastPriceDate || 'none yet') + '</strong></div></div>' +
+        '<div class="card" style="overflow-x:auto"><h2>Recent activity</h2><table class="t"><thead><tr><th>Date</th><th>Type</th><th>Channel / source</th><th>Item</th><th class="n">Qty</th></tr></thead><tbody>' +
+        h.recent.map(function (r) { return '<tr><td>' + esc(r.date) + '</td><td>' + esc(r.tx) + '</td><td>' + esc(r.channel) + '</td><td>' + esc(r.desc || r.sku) + '</td><td class="n ' + (r.qty > 0 ? 'good' : '') + '">' + (r.qty > 0 ? '+' : '') + r.qty + '</td></tr>'; }).join('') +
+        '</tbody></table></div></section>';
+      var q = document.getElementById('homeQ');
+      q.focus();
+      q.addEventListener('input', function () { homeSearch(q.value); });
+      q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); homeSearch(q.value); } });
+    });
+  }
+  function homeSearch(text) {
+    var box = document.getElementById('homeResults');
+    if (!String(text).trim()) { box.innerHTML = ''; return; }
+    loadSealed(function () {
+      var hits = findItems(text).slice(0, 12);
+      box.innerHTML = hits.length ? '<div class="tbl-wrap" style="margin-top:10px"><table class="t"><thead><tr><th>SKU</th><th>Item</th><th>Series</th><th class="n">Total</th><th class="n">Show</th><th class="n">Shopify</th><th class="n">TCGP</th><th class="n">NA</th><th class="n">Iced</th><th class="n">Price</th></tr></thead><tbody>' +
+        hits.map(function (it) { return '<tr><td>' + esc(it.sku) + '</td><td>' + esc(it.desc) + '</td><td>' + esc(it.series) + '</td><td class="n"><strong>' + it.total + '</strong></td><td class="n">' + it.qty.Show + '</td><td class="n">' + it.qty.Shopify + '</td><td class="n">' + it.qty.TCGP + '</td><td class="n">' + it.qty.NA + '</td><td class="n">' + it.qty.Iced + '</td><td class="n">' + money(it.price) + '</td></tr>'; }).join('') +
+        '</tbody></table></div>' : '<div class="small muted" style="margin-top:10px">No sealed items match "' + esc(text) + '".</div>';
+    });
+  }
+
+  // ------------------------------------------------------------ inventory view: sealed
+  function renderSealedView() {
+    var f = state.filters, items = state.sealed;
+    var inStock = items.filter(function (it) { return it.total > 0; });
+    var sum = function (arr, fn) { return arr.reduce(function (s, x) { return s + fn(x); }, 0); };
+    var seriesOpts = state.refs.series.map(function (s) { return '<option' + (f.series === s.name ? ' selected' : '') + '>' + esc(s.name) + '</option>'; }).join('');
+    var locOpts = state.refs.locations.map(function (l) { return '<option' + (f.loc === l ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('');
+    main.innerHTML =
+      '<div class="head"><div><div class="crumb">Inventory view</div><h1>Sealed</h1></div><div class="row">' +
+      '<button class="btn" id="csvBtn" type="button">Export CSV</button><button class="btn primary" id="newBtn" type="button">+ New product</button></div></div>' +
+      '<div class="card row small" style="gap:24px"><span><span class="muted">In stock</span> <strong>' + inStock.length + ' SKUs · ' + sum(inStock, function (x) { return x.total; }).toLocaleString() + ' units</strong></span>' +
+      '<span><span class="muted">Value</span> <strong>' + money(sum(inStock, function (x) { return x.value; })) + '</strong></span>' +
+      '<span><span class="muted">Not assigned</span> <strong class="warn">' + money(sum(inStock, function (x) { return x.qty.NA * (x.market ? x.market.price : x.price); })) + '</strong></span>' +
+      '<span><span class="muted">Sold out</span> <strong>' + (items.length - inStock.length) + ' SKUs</strong></span></div>' +
+      '<div class="row"><label class="search"><span class="sr">Filter sealed products</span><input id="fq" type="search" placeholder="Filter by name, SKU, UPC or last 5 digits" value="' + esc(f.q) + '" autocomplete="off"></label>' +
+      '<button class="chip' + (f.stock === 'in' ? ' on' : '') + '" data-stock="in" type="button">In stock</button><button class="chip' + (f.stock === 'all' ? ' on' : '') + '" data-stock="all" type="button">All</button><button class="chip' + (f.stock === 'out' ? ' on' : '') + '" data-stock="out" type="button">Sold out</button>' +
+      '<label class="sr" for="fs">Series</label><select class="f" id="fs"><option value="">All series</option>' + seriesOpts + '</select>' +
+      '<label class="sr" for="fl">Location</label><select class="f" id="fl"><option value="">Any location</option>' + locOpts + '</select></div>' +
+      '<div class="tbl-wrap" style="max-height:70vh"><table class="t" id="sealedTbl"></table></div><div class="small muted" id="countLine"></div>';
+    var draw = function () {
+      var q = f.q.trim();
+      var list = q ? findItems(q) : items.slice();
+      list = list.filter(function (it) {
+        if (f.stock === 'in' && it.total <= 0) return false;
+        if (f.stock === 'out' && it.total > 0) return false;
+        if (f.series && it.series !== f.series) return false;
+        if (f.loc && !(it.qty[f.loc] > 0)) return false;
+        return true;
+      }).sort(function (a, b) { return b.value - a.value || (a.sku < b.sku ? -1 : 1); });
+      var shown = list.slice(0, 300);
+      document.getElementById('sealedTbl').innerHTML = '<thead><tr><th>SKU</th><th>Item</th><th>Series</th><th class="n">Total</th><th class="n">Value</th><th class="n">Show</th><th class="n">Shopify</th><th class="n">TCGP</th><th class="n">NA</th><th class="n">Iced</th><th>Status</th><th class="n">List price</th><th>Market price</th><th>Type</th></tr></thead><tbody>' +
+        shown.map(function (it) {
+          return '<tr><td>' + esc(it.sku) + '</td><td>' + esc(it.desc) + '</td><td>' + esc(it.series) + '</td><td class="n"><strong>' + it.total + '</strong></td><td class="n"><strong>' + money(it.value) + '</strong></td>' +
+            ['Show', 'Shopify', 'TCGP'].map(function (l) { return '<td class="n">' + it.qty[l] + '</td>'; }).join('') +
+            '<td class="n' + (it.qty.NA ? ' warn' : '') + '">' + it.qty.NA + '</td><td class="n">' + it.qty.Iced + '</td><td>' + esc(it.status) + '</td>' +
+            '<td class="n">' + (it.price ? money(it.price) : '') + '</td><td>' + (it.market ? money(it.market.price) + ' <span class="muted small">' + esc(it.market.confidence) + '</span>' : '<span class="muted">Not priced yet</span>') + '</td><td>' + esc(it.type) + '</td></tr>';
+        }).join('') + '</tbody>';
+      document.getElementById('countLine').textContent = 'Showing ' + shown.length + ' of ' + list.length + ' matching SKUs, sorted by value.';
+    };
+    draw();
+    document.getElementById('fq').addEventListener('input', function (e) { f.q = e.target.value; draw(); });
+    document.getElementById('fs').addEventListener('change', function (e) { f.series = e.target.value; draw(); });
+    document.getElementById('fl').addEventListener('change', function (e) { f.loc = e.target.value; draw(); });
+    main.querySelectorAll('[data-stock]').forEach(function (b) { b.addEventListener('click', function () { f.stock = b.dataset.stock; renderSealedView(); }); });
+    document.getElementById('csvBtn').addEventListener('click', exportCsv);
+    document.getElementById('newBtn').addEventListener('click', newProductDialog);
+  }
+  function exportCsv() {
+    var head = ['SKU', 'Legacy SKU', 'Series', 'Product Type', 'Description', 'UPC', 'Show', 'Shopify', 'TCGP', 'NA', 'Iced', 'Total', 'Status', 'Listing Price'];
+    var rows = state.sealed.map(function (it) { return [it.sku, it.legacy, it.series, it.type, it.desc, it.upc, it.qty.Show, it.qty.Shopify, it.qty.TCGP, it.qty.NA, it.qty.Iced, it.total, it.status, it.price]; });
+    var csv = [head].concat(rows).map(function (r) { return r.map(function (c) { c = String(c == null ? '' : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\n');
+    var a = document.createElement('a');
+    a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+    a.download = 'trio-sealed-' + today() + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  function newProductDialog() {
+    var r = state.refs;
+    var bg = document.createElement('div'); bg.className = 'modal-bg';
+    bg.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="npT"><h2 id="npT" style="font-size:18px">New sealed product</h2>' +
+      '<label>Series<select id="npS">' + r.series.map(function (s) { return '<option>' + esc(s.name) + '</option>'; }).join('') + '</select></label>' +
+      '<label>Product type<select id="npP"><option value=""></option>' + r.productTypes.map(function (p) { return '<option>' + esc(p) + '</option>'; }).join('') + '</select></label>' +
+      '<label>Description<input id="npD" placeholder="e.g. Chaos Rising Booster Box"></label>' +
+      '<label>Era or set (optional)<input id="npE" list="npEras"></label><datalist id="npEras">' + r.eras.map(function (e) { return '<option value="' + esc(e) + '"></option>'; }).join('') + '</datalist>' +
+      '<label>UPC (optional, scan it)<input id="npU" inputmode="numeric"></label>' +
+      '<label>Listing price (optional)<input id="npR" type="number" min="0" step="0.01"></label>' +
+      '<div id="npMsg"></div><div class="row" style="justify-content:flex-end"><button class="btn" id="npC" type="button">Cancel</button><button class="btn primary" id="npOk" type="button">Add product</button></div></div>';
+    document.body.appendChild(bg);
+    var $ = function (id) { return document.getElementById(id); };
+    $('npD').focus();
+    $('npC').addEventListener('click', function () { bg.remove(); });
+    $('npOk').addEventListener('click', function () {
+      $('npOk').disabled = true;
+      google.script.run.withSuccessHandler(function (res) {
+        bg.remove(); toast('Added ' + res.sku + '.'); loadSealed(function () { if (state.view === 'view-sealed') renderSealedView(); }, true);
+      }).withFailureHandler(function (e) {
+        $('npOk').disabled = false; $('npMsg').innerHTML = '<div class="alert bad">' + esc(e.message || e) + '</div>';
+      }).addSealedProduct({ series: $('npS').value, type: $('npP').value, desc: $('npD').value, era: $('npE').value, upc: $('npU').value, price: $('npR').value });
+    });
+  }
+
+  // ------------------------------------------------------------ inventory updates: sealed
+  var NEEDS_PRICE = ['Sale', 'Purchase', 'Trade-In', 'Trade-Out'], NEEDS_CHANNEL = ['Sale', 'Trade-Out'], NEEDS_SOURCE = ['Purchase', 'Trade-In'];
+  function blankLine() { return { id: state.nextLine++, date: today(), tx: '', itemText: '', sku: '', loc: '', toLoc: '', qty: '', price: '', channel: '', source: '', show: '', who: '', notes: '' }; }
+  function missing(l) {
+    var m = [];
+    if (!l.date) m.push('date');
+    if (!l.tx) m.push('tx');
+    if (!l.sku) m.push('item');
+    if (!l.loc) m.push('loc');
+    if (l.tx === 'Transfer' && (!l.toLoc || l.toLoc === l.loc)) m.push('toLoc');
+    if (l.tx === 'Correction' ? !(Number(l.qty) !== 0 && l.qty !== '') : !(Number(l.qty) > 0)) m.push('qty');
+    if (NEEDS_PRICE.indexOf(l.tx) >= 0 && (l.price === '' || isNaN(Number(l.price)))) m.push('price');
+    if (NEEDS_CHANNEL.indexOf(l.tx) >= 0 && !l.channel) m.push('channel');
+    if (NEEDS_SOURCE.indexOf(l.tx) >= 0 && !l.source) m.push('source');
+    if (l.channel === 'Show' && !l.show) m.push('show');
+    return m;
+  }
+  function renderUpdateSealed(message) {
+    if (!state.lines.length) state.lines = [blankLine()];
+    var r = state.refs;
+    var txs = r.transactions.filter(function (t) { return t.pickable && (t.appliesTo === 'Both' || t.appliesTo === 'Sealed'); });
+    var ready = state.lines.filter(function (l) { return !missing(l).length; }).length;
+    var opt = function (list, val, blank) { return (blank != null ? '<option value="">' + blank + '</option>' : '') + list.map(function (o) { var name = o.name || o, dis = o.disabled ? ' disabled' : ''; return '<option' + (name === val ? ' selected' : '') + dis + '>' + esc(name) + '</option>'; }).join(''); };
+    var cls = function (l, f) { return missing(l).indexOf(f) >= 0 ? ' class="need"' : ''; };
+    var rows = state.lines.map(function (l, i) {
+      var matches = l.itemText && !l.sku ? findItems(l.itemText) : [];
+      var hint = l.sku ? (state.sealed.filter(function (it) { return it.sku === l.sku; })[0] || {}) : null;
+      var hintText = hint ? esc(hint.desc) + ' · has ' + (hint.qty ? hint.qty[l.loc || 'NA'] : 0) + ' at ' + esc(l.loc || 'NA') : (l.itemText ? (matches.length > 1 ? matches.length + ' matches: pick from the list' : 'No match') : '');
+      var chanList, chanVal, chanField;
+      if (NEEDS_SOURCE.indexOf(l.tx) >= 0) { chanField = 'source'; chanVal = l.source; chanList = r.channels.filter(function (c) { return c.kind === 'Source'; }); }
+      else if (NEEDS_CHANNEL.indexOf(l.tx) >= 0) { chanField = 'channel'; chanVal = l.channel; chanList = r.channels.filter(function (c) { return c.kind === 'Channel'; }).map(function (c) { return { name: c.name, disabled: c.status !== 'Active' }; }); }
+      else { chanField = ''; chanList = []; }
+      return '<tr data-i="' + i + '"><td class="muted" style="padding-top:14px">' + (i + 1) + '</td>' +
+        '<td><input type="date" data-f="date" aria-label="Date" value="' + esc(l.date) + '"' + cls(l, 'date') + '></td>' +
+        '<td><select data-f="tx" aria-label="Transaction"' + cls(l, 'tx') + '>' + opt(txs, l.tx, 'Pick…') + '</select></td>' +
+        '<td><input data-f="itemText" list="skuList" aria-label="Item" placeholder="Scan, SKU, UPC or name" value="' + esc(l.itemText) + '"' + cls(l, 'item') + '><div class="hint">' + hintText + '</div></td>' +
+        '<td><select data-f="loc" aria-label="Location"' + cls(l, 'loc') + '>' + opt(r.locations, l.loc, 'Pick…') + '</select>' +
+        (l.tx === 'Transfer' ? '<select data-f="toLoc" aria-label="Transfer to" style="margin-top:4px"' + cls(l, 'toLoc') + '>' + opt(r.locations, l.toLoc, 'To…') + '</select>' : '') + '</td>' +
+        '<td><input type="number" data-f="qty" aria-label="Quantity" placeholder="0" value="' + esc(l.qty) + '"' + cls(l, 'qty') + '></td>' +
+        '<td><input type="number" step="0.01" min="0" data-f="price" aria-label="Unit price" placeholder="$" value="' + esc(l.price) + '"' + cls(l, 'price') + '></td>' +
+        '<td>' + (chanField ? '<select data-f="' + chanField + '" aria-label="Channel or source"' + cls(l, chanField) + '>' + opt(chanList, chanVal, 'Pick…') + '</select>' : '<select disabled aria-label="Channel or source"><option>—</option></select>') + '</td>' +
+        '<td><select data-f="show" aria-label="Show"' + (l.channel === 'Show' ? '' : ' disabled') + cls(l, 'show') + '>' + opt(r.shows, l.show, '—') + '</select></td>' +
+        '<td><input data-f="who" list="peopleList" aria-label="Buyer or seller" placeholder="Optional" value="' + esc(l.who) + '"></td>' +
+        '<td style="padding-top:12px">' + (missing(l).length ? '<span class="pill warn">Needs ' + missing(l).length + '</span>' : '<span class="pill good">Ready</span>') + '</td>' +
+        '<td><button class="x" data-del="' + i + '" type="button" aria-label="Remove line ' + (i + 1) + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></td></tr>';
+    }).join('');
+    main.innerHTML =
+      '<div class="head"><div><div class="crumb">Inventory updates</div><h1>Sealed</h1></div><div class="row"><span class="small muted">' + state.lines.length + (state.lines.length === 1 ? ' line · ' : ' lines · ') + ready + ' ready</span>' +
+      '<button class="btn" id="clearBtn" type="button">Discard</button><button class="btn primary" id="saveBtn" type="button"' + (ready ? '' : ' disabled') + '>Save ' + ready + ' ready ' + (ready === 1 ? 'line' : 'lines') + '</button></div></div>' +
+      '<div class="row small muted" style="gap:16px"><span>One line per update. Highlighted fields still need filling in.</span><span class="legend"><span class="sw" style="background:var(--need);border:1px solid var(--needLine)"></span>Needs input</span></div>' +
+      (message || '') +
+      '<div class="tbl-wrap"><table class="g"><thead><tr><th style="width:3%">#</th><th style="width:9%">Date</th><th style="width:11%">Transaction</th><th style="width:20%">Item</th><th style="width:11%">Location</th><th style="width:6%">Qty</th><th style="width:8%">Unit price</th><th style="width:12%">Channel or source</th><th style="width:7%">Show</th><th style="width:8%">Buyer or seller</th><th style="width:4%">Check</th><th style="width:2%"></th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<div style="padding:10px;border-top:1px solid var(--line)"><button class="btn dashed" id="addBtn" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add line</button></div></div>' +
+      '<datalist id="skuList">' + state.sealed.map(function (it) { return '<option value="' + esc(it.sku + ' · ' + it.desc) + '"></option>'; }).join('') + '</datalist>' +
+      '<datalist id="peopleList">' + r.people.map(function (p) { return '<option value="' + esc(p) + '"></option>'; }).join('') + '</datalist>' +
+      '<div class="small muted">Sales, purchases and trades need a unit price. Sales need a channel; purchases and trade-ins need a source. A transfer is one line: pick where it moves from and to.</div>';
+
+    var tbody = main.querySelector('table.g tbody');
+    tbody.addEventListener('change', onField);
+    tbody.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.dataset.f === 'itemText') { e.preventDefault(); onField(e); } });
+    tbody.addEventListener('click', function (e) {
+      var d = e.target.closest('[data-del]');
+      if (d) { state.lines.splice(Number(d.dataset.del), 1); renderUpdateSealed(); }
+    });
+    document.getElementById('addBtn').addEventListener('click', function () {
+      var last = state.lines[state.lines.length - 1], nl = blankLine();
+      if (last) { nl.date = last.date; nl.tx = last.tx; nl.loc = last.loc; nl.channel = last.channel; nl.source = last.source; nl.show = last.show; }
+      state.lines.push(nl); renderUpdateSealed();
+      var inputs = main.querySelectorAll('[data-f="itemText"]'); inputs[inputs.length - 1].focus();
+    });
+    document.getElementById('clearBtn').addEventListener('click', function () { state.lines = []; renderUpdateSealed(); });
+    document.getElementById('saveBtn').addEventListener('click', function () { save(false); });
+  }
+  function onField(e) {
+    var el = e.target, f = el.dataset.f, tr = el.closest('tr[data-i]');
+    if (!f || !tr) return;
+    var l = state.lines[Number(tr.dataset.i)];
+    l[f] = el.value;
+    if (f === 'itemText') {
+      var hits = findItems(el.value);
+      l.sku = hits.length === 1 ? hits[0].sku : '';
+      if (hits.length === 1) l.itemText = hits[0].sku + ' · ' + hits[0].desc;
+    }
+    if (f === 'tx') { l.channel = ''; l.source = ''; l.show = ''; if (l.tx !== 'Transfer') l.toLoc = ''; }
+    if (f === 'channel' && l.channel !== 'Show') l.show = '';
+    renderUpdateSealed();
+  }
+  function save(allowNegative) {
+    var readyLines = state.lines.filter(function (l) { return !missing(l).length; });
+    if (!readyLines.length) return;
+    var btn = document.getElementById('saveBtn'); btn.disabled = true; btn.textContent = 'Saving…';
+    var payload = readyLines.map(function (l) { return { date: l.date, tx: l.tx, sku: l.sku, loc: l.loc, toLoc: l.toLoc, qty: l.qty, price: l.price, channel: l.channel, source: l.source, show: l.show, who: l.who, notes: l.notes }; });
+    google.script.run.withSuccessHandler(function (res) {
+      if (res.errors && res.errors.length) { renderUpdateSealed('<div class="alert bad" role="alert">' + res.errors.map(esc).join('<br>') + '</div>'); return; }
+      if (res.needsConfirm) {
+        renderUpdateSealed('<div class="alert warn" role="alert"><strong>Stock would go below zero.</strong><br>' + res.warnings.map(esc).join('<br>') +
+          '<div class="row" style="margin-top:8px"><button class="btn" id="fixBtn" type="button">Go back and fix</button><button class="btn primary" id="anywayBtn" type="button">Save anyway</button></div></div>');
+        document.getElementById('anywayBtn').addEventListener('click', function () { save(true); });
+        document.getElementById('fixBtn').addEventListener('click', function () { renderUpdateSealed(); });
+        return;
+      }
+      state.lines = state.lines.filter(function (l) { return readyLines.indexOf(l) < 0; });
+      loadSealed(function () {
+        renderUpdateSealed('<div class="alert good" role="status">Saved ' + res.saved + ' ' + (res.saved === 1 ? 'line' : 'lines') + ' to the Sealed log.' + (res.warnings.length ? ' (Saved with ' + res.warnings.length + ' below-zero warning' + (res.warnings.length === 1 ? '' : 's') + '.)' : '') + '</div>');
+      }, true);
+    }).withFailureHandler(function (e) {
+      renderUpdateSealed('<div class="alert bad" role="alert">' + esc(e.message || e) + '</div>');
+    }).saveSealedLines(payload, !!allowNegative);
+  }
+
+  go('home');
+})();
+</script>

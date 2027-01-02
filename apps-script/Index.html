@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <?!= include('Styles') ?>
+</head>
+<body>
+  <div class="app">
+    <nav class="nav" aria-label="Main">
+      <?!= include('Logo') ?>
+      <button class="item" data-view="home">Home</button>
+      <div class="group">Inventory updates</div>
+      <button class="item sub later" data-later="Singles updates">Singles <small>(next)</small></button>
+      <button class="item sub later" data-later="Graded updates">Graded <small>(next)</small></button>
+      <button class="item sub" data-view="update-sealed">Sealed</button>
+      <div class="group">Inventory view</div>
+      <button class="item sub later" data-later="Singles view">Singles <small>(next)</small></button>
+      <button class="item sub later" data-later="Graded view">Graded <small>(next)</small></button>
+      <button class="item sub" data-view="view-sealed">Sealed</button>
+      <div class="group">Show info</div>
+      <button class="quick" data-later="The show list">View show list</button>
+      <button class="item sub later" data-later="Show transaction logs">Show transaction logs</button>
+      <div class="item sub later">Label generation <small>(later)</small></div>
+      <div class="group">More</div>
+      <button class="item later" data-later="Additional analytics">Additional analytics</button>
+      <div class="item later">Document quick links <small>(placeholder)</small></div>
+      <div class="spacer"></div>
+      <button class="toggle" id="modeBtn" type="button"><span id="modeLabel">Light mode</span><span class="switch"></span></button>
+      <div class="who">Signed in as <?= initials ?></div>
+    </nav>
+    <main id="main"><div class="loading">Loading…</div></main>
+  </div>
+  <script>var ME = <?!= JSON.stringify(initials) ?>;</script>
+  <?!= include('App') ?>
+</body>
+</html>
